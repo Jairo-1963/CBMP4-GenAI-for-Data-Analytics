@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Happiness 2015 — Dashboard Interactivo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@300;600;900&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Executive Light Theme ─────────────────────────────────────────── */
+:root{
+  --bg:#f5f6fa;
+  --s1:#ffffff;
+  --s2:#eef1f7;
+  --s3:#dde3ef;
+  --border:#d0d8e8;
+  --gold:#1a56db;
+  --amber:#d97706;
+  --teal:#0891b2;
+  --green:#059669;
+  --red:#dc2626;
+  --text:#1e293b;
+  --muted:#64748b;
+  --dim:#94a3b8;
+  --accent:#1a56db;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Instrument Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--s2)}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px}
+
+/* ── Header ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 24px;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,.97);
+  position:sticky;top:0;z-index:100;
+  backdrop-filter:blur(12px);
+  box-shadow:0 1px 6px rgba(0,0,0,.07)
+}
+.logo{font-family:'Fraunces',serif;font-size:21px;font-weight:900;color:var(--accent)}
+.logo span{color:var(--muted);font-weight:300}
+.badge{
+  font-family:'DM Mono',monospace;font-size:10px;
+  background:var(--s2);border:1px solid var(--border);
+  color:var(--muted);padding:3px 8px;border-radius:4px;
+  letter-spacing:1px;margin-left:12px
+}
+
+/* ── Search ── */
+.search-wrap{position:relative}
+.search-wrap input{
+  background:var(--s2);border:1px solid var(--border);
+  color:var(--text);padding:7px 12px 7px 32px;
+  border-radius:6px;font-size:12px;
+  font-family:'Instrument Sans',sans-serif;
+  width:200px;transition:all .2s;outline:none
+}
+.search-wrap input:focus{border-color:var(--accent);width:240px;background:#fff;box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+.search-wrap input::placeholder{color:var(--dim)}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;pointer-events:none}
+.search-results{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:#fff;border:1px solid var(--border);
+  border-radius:6px;max-height:220px;overflow-y:auto;
+  z-index:200;display:none;
+  box-shadow:0 4px 16px rgba(0,0,0,.10)
+}
+.search-results.show{display:block}
+.search-item{padding:8px 12px;cursor:pointer;font-size:12px;transition:background .15s;display:flex;justify-content:space-between;align-items:center;color:var(--text)}
+.search-item:hover{background:var(--s2)}
+.s-rank{color:var(--accent);font-family:'DM Mono',monospace;font-size:11px}
+.s-region{color:var(--muted);font-size:10px}
+
+/* ── KPI Strip ── */
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  border-bottom:1px solid var(--border);
+  background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.05)
+}
+.kpi{
+  padding:18px 20px;border-right:1px solid var(--border);
+  cursor:default;transition:background .2s
+}
+.kpi:last-child{border-right:none}
+.kpi:hover{background:var(--s2)}
+.kpi-val{font-family:'Fraunces',serif;font-size:30px;font-weight:600;color:var(--accent);line-height:1}
+.kpi-val.teal{color:var(--teal)}
+.kpi-val.green{color:var(--green)}
+.kpi-val.amber{color:var(--amber)}
+.kpi-val.red{color:var(--red)}
+.kpi-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.kpi-sub{font-size:11px;color:var(--dim);margin-top:2px;font-family:'DM Mono',monospace}
+
+/* ── Filter Bar ── */
+.filterbar{
+  padding:10px 24px;background:var(--s1);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  box-shadow:0 1px 3px rgba(0,0,0,.04)
+}
+.filter-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);white-space:nowrap;font-weight:600}
+.filter-chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{
+  padding:4px 12px;border-radius:20px;
+  border:1px solid var(--border);background:#fff;
+  color:var(--muted);font-size:11px;cursor:pointer;
+  transition:all .15s;font-family:'Instrument Sans',sans-serif;white-space:nowrap
+}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:rgba(26,86,219,.05)}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 2px 8px rgba(26,86,219,.25)}
+.region-chip.active{color:#fff;font-weight:600}
+.sep{width:1px;height:24px;background:var(--border);flex-shrink:0}
+
+/* ── Range ── */
+.range-wrap{position:relative;width:150px;height:20px;display:flex;align-items:center}
+.range-track{width:100%;height:4px;background:var(--s3);border-radius:2px;position:absolute}
+.range-fill{position:absolute;height:4px;background:linear-gradient(90deg,var(--teal),var(--accent));border-radius:2px;pointer-events:none}
+.range-wrap input[type=range]{position:absolute;width:100%;height:100%;opacity:0;cursor:pointer;-webkit-appearance:none;pointer-events:none}
+.range-wrap input[type=range].active-range{pointer-events:auto}
+.range-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);position:relative;z-index:2}
+.range-vals{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);white-space:nowrap;min-width:70px}
+
+/* ── Layout ── */
+.main{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 156px)}
+.left-panel{
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  height:calc(100vh - 156px);position:sticky;top:156px;
+  background:#fff
+}
+.panel-header{
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--s2);flex-shrink:0
+}
+.panel-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.count-badge{
+  font-family:'DM Mono',monospace;font-size:10px;
+  background:var(--accent);padding:2px 7px;
+  border-radius:3px;color:#fff;font-weight:600
+}
+.country-list{flex:1;overflow-y:auto;background:#fff}
+.country-item{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 14px;
+  border-bottom:1px solid rgba(208,216,232,.5);
+  cursor:pointer;transition:all .15s;position:relative
+}
+.country-item:hover{background:var(--s2)}
+.country-item.selected{background:rgba(26,86,219,.06);border-left:3px solid var(--accent)}
+.c-rank{font-family:'DM Mono',monospace;font-size:10px;color:var(--dim);min-width:22px;text-align:right}
+.c-rank.top3{color:var(--amber);font-weight:600}
+.c-bar-wrap{flex:1}
+.c-name{font-size:11px;font-weight:600;margin-bottom:2px;color:var(--text)}
+.c-region-tag{font-size:9px;color:var(--muted)}
+.c-bar-bg{height:3px;background:var(--s3);border-radius:2px}
+.c-bar-fill{height:100%;border-radius:2px;transition:width .4s ease}
+.c-score{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);min-width:34px;text-align:right;font-weight:600}
+.compare-btn{
+  width:16px;height:16px;border-radius:50%;
+  border:1px solid var(--border);background:#fff;
+  color:var(--muted);font-size:9px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .15s;line-height:1
+}
+.compare-btn:hover{border-color:var(--teal);color:var(--teal)}
+.compare-btn.added{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* ── Right Panel / Tabs ── */
+.right-panel{display:flex;flex-direction:column;background:var(--bg)}
+.tab-nav{
+  display:flex;border-bottom:1px solid var(--border);
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)
+}
+.tab{
+  padding:12px 18px;font-size:12px;cursor:pointer;
+  color:var(--muted);border-bottom:2px solid transparent;
+  transition:all .2s;letter-spacing:.3px
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.tab-content{display:none;padding:18px;flex:1;flex-direction:column;gap:14px}
+.tab-content.active{display:flex}
+.chart-row{display:grid;gap:14px}
+.chart-row.c2{grid-template-columns:1fr 1fr}
+.chart-row.c3{grid-template-columns:1fr 1fr 1fr}
+.chart-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:10px;padding:16px;
+  box-shadow:0 2px 8px rgba(0,0,0,.05)
+}
+.chart-card.full{grid-column:1/-1}
+.cc-title{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:700}
+.cc-sub{font-size:9px;color:var(--dim);margin-bottom:12px}
+
+/* ── Compare Bar ── */
+.compare-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:#fff;border-top:2px solid var(--accent);
+  padding:10px 24px;display:flex;align-items:center;gap:14px;
+  transform:translateY(100%);transition:transform .3s ease;
+  box-shadow:0 -4px 16px rgba(0,0,0,.10)
+}
+.compare-bar.show{transform:translateY(0)}
+.compare-bar-label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;white-space:nowrap;font-weight:600}
+.compare-items{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.compare-tag{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(26,86,219,.08);
+  border:1px solid rgba(26,86,219,.25);
+  padding:4px 8px;border-radius:4px;font-size:11px;color:var(--text)
+}
+.compare-tag .remove{cursor:pointer;color:var(--muted);transition:color .15s;font-size:11px}
+.compare-tag .remove:hover{color:var(--red)}
+.btn-compare{
+  padding:7px 16px;background:var(--accent);color:#fff;
+  border:none;border-radius:6px;font-size:11px;font-weight:600;
+  cursor:pointer;font-family:'Instrument Sans',sans-serif;
+  white-space:nowrap;box-shadow:0 2px 8px rgba(26,86,219,.3)
+}
+.btn-compare:hover{background:#1648c4}
+.btn-clear{
+  padding:7px 12px;background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:6px;
+  font-size:11px;cursor:pointer;font-family:'Instrument Sans',sans-serif
+}
+.btn-clear:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Modal ── */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(15,23,42,.45);
+  z-index:200;display:none;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(4px)
+}
+.modal-overlay.show{display:flex}
+.modal{
+  background:#fff;border:1px solid var(--border);
+  border-radius:12px;width:660px;max-width:95vw;
+  max-height:85vh;overflow-y:auto;padding:28px;
+  position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,.15)
+}
+.modal-close{
+  position:absolute;top:14px;right:14px;
+  background:var(--s2);border:1px solid var(--border);
+  color:var(--muted);width:28px;height:28px;
+  border-radius:6px;cursor:pointer;font-size:14px;
+  transition:all .15s
+}
+.modal-close:hover{background:var(--s3);color:var(--text)}
+.modal-country{font-family:'Fraunces',serif;font-size:28px;font-weight:900;color:var(--text)}
+.modal-region{font-size:11px;color:var(--muted);margin-top:2px;margin-bottom:16px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.modal-score-big{font-family:'Fraunces',serif;font-size:56px;font-weight:600;color:var(--accent);line-height:1}
+.modal-rank{font-size:13px;color:var(--dim);font-family:'DM Mono',monospace;margin-top:2px}
+.modal-factors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.modal-factor{background:var(--s2);border-radius:8px;padding:12px;border:1px solid var(--border)}
+.mf-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;font-weight:700}
+.mf-bar-bg{height:5px;background:var(--s3);border-radius:3px;margin-bottom:5px}
+.mf-bar-fill{height:100%;border-radius:3px}
+.mf-val{font-family:'DM Mono',monospace;font-size:12px;font-weight:600}
+.modal-neighbors{margin-top:16px}
+.mn-title{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:700}
+.neighbor-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.neighbor-row:last-child{border-bottom:none}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted)}
+.es-icon{font-size:36px;margin-bottom:10px}
+.es-text{font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <div class="logo">Happiness<span> Index</span></div>
+    <div class="badge">2015 · 158 PAÍSES</div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar país...">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<div class="kpi-strip">
+  <div class="kpi"><div class="kpi-val" id="kCount">—</div><div class="kpi-label">Países</div><div class="kpi-sub" id="kCountSub">de 158</div></div>
+  <div class="kpi"><div class="kpi-val teal" id="kAvg">—</div><div class="kpi-label">Promedio Score</div><div class="kpi-sub">filtrado</div></div>
+  <div class="kpi"><div class="kpi-val" id="kTop">—</div><div class="kpi-label">Más Feliz</div><div class="kpi-sub" id="kTopSub"></div></div>
+  <div class="kpi"><div class="kpi-val red" id="kBot">—</div><div class="kpi-label">Menos Feliz</div><div class="kpi-sub" id="kBotSub"></div></div>
+  <div class="kpi"><div class="kpi-val amber" id="kReg">—</div><div class="kpi-label">Regiones</div><div class="kpi-sub">en selección</div></div>
+</div>
+
+<div class="filterbar">
+  <div class="filter-label">Región</div>
+  <div class="filter-chips" id="regionChips"></div>
+  <div class="sep"></div>
+  <div class="filter-label">Score</div>
+  <div class="range-wrap" id="rangeWrap">
+    <div class="range-track"></div>
+    <div class="range-fill" id="rangeFill"></div>
+    <input type="range" id="rangeMin" min="2" max="8" step="0.1" value="2">
+    <input type="range" id="rangeMax" min="2" max="8" step="0.1" value="8">
+  </div>
+  <span class="range-vals" id="rangeVals">2.0 – 8.0</span>
+  <div class="sep"></div>
+  <div class="filter-label">Ordenar</div>
+  <div class="filter-chips">
+    <button class="chip active" id="sScore" onclick="setSort('score')">Score ↓</button>
+    <button class="chip" id="sGdp" onclick="setSort('gdp')">PIB ↓</button>
+    <button class="chip" id="sFreedom" onclick="setSort('freedom')">Libertad ↓</button>
+    <button class="chip" id="sTrust" onclick="setSort('trust')">Confianza ↓</button>
+  </div>
+  <div class="sep"></div>
+  <button class="chip" onclick="resetAll()" style="border-color:var(--amber);color:var(--amber)">↺ Reset</button>
+</div>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="panel-header">
+      <span class="panel-title">Países</span>
+      <span class="count-badge" id="countBadge">158</span>
+    </div>
+    <div class="country-list" id="countryList"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="tab-nav">
+      <div class="tab active" onclick="showTab('overview')">Visión General</div>
+      <div class="tab" onclick="showTab('scatter')">PIB vs Felicidad</div>
+      <div class="tab" onclick="showTab('factors')">Factores</div>
+      <div class="tab" onclick="showTab('regions')">Regiones</div>
+      <div class="tab" onclick="showTab('compare')">Comparar</div>
+    </div>
+
+    <div class="tab-content active" id="tab-overview">
+      <div class="chart-row">
+        <div class="chart-card full">
+          <div class="cc-title">Distribución de Happiness Scores</div>
+          <div class="cc-sub">Clic en una barra filtra ese rango de score</div>
+          <div style="height:180px"><canvas id="histChart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-row c2">
+        <div class="chart-card">
+          <div class="cc-title">Top 10 Países (filtro activo)</div>
+          <div class="cc-sub">Se actualiza con cada filtro</div>
+          <div style="height:260px"><canvas id="top10Chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-title">Contribución de Factores</div>
+          <div class="cc-sub">Promedio del grupo seleccionado</div>
+          <div style="height:260px"><canvas id="doughnutChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-scatter">
+      <div class="chart-card full">
+        <div class="cc-title">PIB vs. Happiness Score</div>
+        <div class="cc-sub">Clic en un punto para ver detalle · Cambia los ejes con los botones</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-size:10px;color:var(--muted);align-self:center">Eje Y:</span>
+          <button class="chip active" onclick="setScY('score')">Score</button>
+          <button class="chip" onclick="setScY('freedom')">Libertad</button>
+          <button class="chip" onclick="setScY('family')">Familia</button>
+          <button class="chip" onclick="setScY('health')">Salud</button>
+          <button class="chip" onclick="setScY('trust')">Confianza</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <span style="font-size:10px;color:var(--muted);align-self:center">Eje X:</span>
+          <button class="chip active" onclick="setScX('gdp')">PIB</button>
+          <button class="chip" onclick="setScX('freedom')">Libertad</button>
+          <button class="chip" onclick="setScX('generosity')">Generosidad</button>
+          <button class="chip" onclick="setScX('family')">Familia</button>
+          <button class="chip" onclick="setScX('health')">Salud</button>
+        </div>
+        <div style="height:340px"><canvas id="scatterChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-factors">
+      <div class="chart-row">
+        <div class="chart-card full">
+          <div class="cc-title">Radar de Factores</div>
+          <div class="cc-sub">Usa el comparador para ver países específicos · La línea gris es el promedio del filtro</div>
+          <div style="height:320px"><canvas id="radarChart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-row c3">
+        <div class="chart-card"><div class="cc-title">Top 8 PIB</div><div style="height:160px"><canvas id="fGDP"></canvas></div></div>
+        <div class="chart-card"><div class="cc-title">Top 8 Libertad</div><div style="height:160px"><canvas id="fFreedom"></canvas></div></div>
+        <div class="chart-card"><div class="cc-title">Top 8 Confianza</div><div style="height:160px"><canvas id="fTrust"></canvas></div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-regions">
+      <div class="chart-row c2">
+        <div class="chart-card">
+          <div class="cc-title">Score Promedio por Región</div>
+          <div class="cc-sub">Clic en barra para filtrar esa región</div>
+          <div style="height:280px"><canvas id="regionBar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="cc-title">Países por Región</div>
+          <div class="cc-sub">Clic en segmento para filtrar</div>
+          <div style="height:280px"><canvas id="regionPie"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card full">
+          <div class="cc-title">Dispersión Interna de Scores por Región (Q1 · Mediana · Q3)</div>
+          <div style="height:200px"><canvas id="boxChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-compare">
+      <div id="compareContent">
+        <div class="empty-state"><div class="es-icon">⚖️</div><div class="es-text">Agrega países con el botón <b>+</b> en la lista lateral</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="compare-bar" id="compareBar">
+  <span class="compare-bar-label">Comparar</span>
+  <div class="compare-items" id="compareItems"></div>
+  <button class="btn-compare" onclick="showTab('compare');buildCompare()">Ver comparación →</button>
+  <button class="btn-clear" onclick="clearCompare()">Limpiar</button>
+</div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const ALL = [
+  {country:"Switzerland",region:"Western Europe",rank:1,score:7.587,gdp:1.39651,family:1.34951,health:0.94143,freedom:0.66557,trust:0.41978,generosity:0.29678},
+  {country:"Iceland",region:"Western Europe",rank:2,score:7.561,gdp:1.30232,family:1.40223,health:0.94784,freedom:0.62877,trust:0.14145,generosity:0.4363},
+  {country:"Denmark",region:"Western Europe",rank:3,score:7.527,gdp:1.32548,family:1.36058,health:0.87464,freedom:0.64938,trust:0.48357,generosity:0.34139},
+  {country:"Norway",region:"Western Europe",rank:4,score:7.522,gdp:1.459,family:1.33095,health:0.88521,freedom:0.66973,trust:0.36503,generosity:0.34699},
+  {country:"Canada",region:"North America",rank:5,score:7.427,gdp:1.32629,family:1.32261,health:0.90563,freedom:0.63297,trust:0.32957,generosity:0.45811},
+  {country:"Finland",region:"Western Europe",rank:6,score:7.406,gdp:1.29025,family:1.31826,health:0.88911,freedom:0.64169,trust:0.41372,generosity:0.23351},
+  {country:"Netherlands",region:"Western Europe",rank:7,score:7.378,gdp:1.32944,family:1.28017,health:0.89284,freedom:0.61576,trust:0.31814,generosity:0.4761},
+  {country:"Sweden",region:"Western Europe",rank:8,score:7.364,gdp:1.33171,family:1.28907,health:0.91087,freedom:0.6598,trust:0.43844,generosity:0.36262},
+  {country:"New Zealand",region:"Australia and New Zealand",rank:9,score:7.286,gdp:1.25018,family:1.31967,health:0.90837,freedom:0.63938,trust:0.42922,generosity:0.47501},
+  {country:"Australia",region:"Australia and New Zealand",rank:10,score:7.284,gdp:1.33358,family:1.30923,health:0.93156,freedom:0.65124,trust:0.35637,generosity:0.43562},
+  {country:"Israel",region:"Middle East and Northern Africa",rank:11,score:7.278,gdp:1.22857,family:1.22393,health:0.91387,freedom:0.41319,trust:0.07785,generosity:0.33172},
+  {country:"Costa Rica",region:"Latin America and Caribbean",rank:12,score:7.226,gdp:0.95578,family:1.23788,health:0.86027,freedom:0.63376,trust:0.10583,generosity:0.25497},
+  {country:"Austria",region:"Western Europe",rank:13,score:7.2,gdp:1.33723,family:1.29704,health:0.89042,freedom:0.62433,trust:0.18676,generosity:0.33088},
+  {country:"Mexico",region:"Latin America and Caribbean",rank:14,score:7.187,gdp:1.02054,family:0.91451,health:0.81444,freedom:0.48181,trust:0.21312,generosity:0.14074},
+  {country:"United States",region:"North America",rank:15,score:7.119,gdp:1.39451,family:1.24711,health:0.86179,freedom:0.54604,trust:0.1589,generosity:0.40105},
+  {country:"Brazil",region:"Latin America and Caribbean",rank:16,score:6.983,gdp:0.98124,family:1.23287,health:0.69702,freedom:0.49049,trust:0.17521,generosity:0.14574},
+  {country:"Luxembourg",region:"Western Europe",rank:17,score:6.946,gdp:1.56391,family:1.21963,health:0.91894,freedom:0.61583,trust:0.37798,generosity:0.28034},
+  {country:"Ireland",region:"Western Europe",rank:18,score:6.94,gdp:1.33596,family:1.36948,health:0.89533,freedom:0.61777,trust:0.28703,generosity:0.45901},
+  {country:"Belgium",region:"Western Europe",rank:19,score:6.937,gdp:1.30782,family:1.28566,health:0.89667,freedom:0.5845,trust:0.2254,generosity:0.2225},
+  {country:"United Arab Emirates",region:"Middle East and Northern Africa",rank:20,score:6.901,gdp:1.42727,family:1.12575,health:0.80925,freedom:0.64157,trust:0.38583,generosity:0.26428},
+  {country:"United Kingdom",region:"Western Europe",rank:21,score:6.867,gdp:1.26637,family:1.28548,health:0.90943,freedom:0.59625,trust:0.32067,generosity:0.51912},
+  {country:"Oman",region:"Middle East and Northern Africa",rank:22,score:6.853,gdp:1.36011,family:1.08182,health:0.76276,freedom:0.63274,trust:0.32524,generosity:0.21542},
+  {country:"Venezuela",region:"Latin America and Caribbean",rank:23,score:6.81,gdp:1.04424,family:1.25596,health:0.72052,freedom:0.42908,trust:0.11069,generosity:0.05841},
+  {country:"Singapore",region:"Southeastern Asia",rank:24,score:6.798,gdp:1.52186,family:1.02,health:1.02525,freedom:0.54252,trust:0.4921,generosity:0.31105},
+  {country:"Panama",region:"Latin America and Caribbean",rank:25,score:6.786,gdp:1.06353,family:1.1985,health:0.79661,freedom:0.5421,trust:0.0927,generosity:0.24434},
+  {country:"Germany",region:"Western Europe",rank:26,score:6.75,gdp:1.32792,family:1.29937,health:0.89186,freedom:0.61477,trust:0.21843,generosity:0.28214},
+  {country:"Chile",region:"Latin America and Caribbean",rank:27,score:6.67,gdp:1.10715,family:1.12447,health:0.85857,freedom:0.44132,trust:0.12869,generosity:0.33363},
+  {country:"Qatar",region:"Middle East and Northern Africa",rank:28,score:6.611,gdp:1.69042,family:1.0786,health:0.79733,freedom:0.6404,trust:0.52208,generosity:0.32573},
+  {country:"France",region:"Western Europe",rank:29,score:6.575,gdp:1.27778,family:1.26038,health:0.94579,freedom:0.55011,trust:0.20646,generosity:0.12332},
+  {country:"Argentina",region:"Latin America and Caribbean",rank:30,score:6.574,gdp:1.05351,family:1.24823,health:0.78723,freedom:0.44974,trust:0.08484,generosity:0.11451},
+  {country:"Czech Republic",region:"Central and Eastern Europe",rank:31,score:6.505,gdp:1.17898,family:1.20643,health:0.84483,freedom:0.46364,trust:0.02652,generosity:0.10686},
+  {country:"Uruguay",region:"Latin America and Caribbean",rank:32,score:6.485,gdp:1.06166,family:1.2089,health:0.8116,freedom:0.60362,trust:0.24558,generosity:0.2324},
+  {country:"Colombia",region:"Latin America and Caribbean",rank:33,score:6.477,gdp:0.91861,family:1.24018,health:0.69077,freedom:0.53466,trust:0.0512,generosity:0.18401},
+  {country:"Thailand",region:"Southeastern Asia",rank:34,score:6.455,gdp:0.9669,family:1.26504,health:0.7385,freedom:0.55664,trust:0.03187,generosity:0.5763},
+  {country:"Saudi Arabia",region:"Middle East and Northern Africa",rank:35,score:6.411,gdp:1.39541,family:1.08393,health:0.72025,freedom:0.31048,trust:0.32524,generosity:0.13706},
+  {country:"Spain",region:"Western Europe",rank:36,score:6.329,gdp:1.23011,family:1.31379,health:0.95562,freedom:0.45951,trust:0.06398,generosity:0.18227},
+  {country:"Malta",region:"Western Europe",rank:37,score:6.302,gdp:1.2074,family:1.30203,health:0.88721,freedom:0.60365,trust:0.13586,generosity:0.51752},
+  {country:"Taiwan",region:"Eastern Asia",rank:38,score:6.298,gdp:1.29098,family:1.07617,health:0.8753,freedom:0.3974,trust:0.08129,generosity:0.25376},
+  {country:"Kuwait",region:"Middle East and Northern Africa",rank:39,score:6.295,gdp:1.55422,family:1.16594,health:0.72492,freedom:0.55499,trust:0.25609,generosity:0.16228},
+  {country:"Suriname",region:"Latin America and Caribbean",rank:40,score:6.269,gdp:0.99534,family:0.972,health:0.6082,freedom:0.59657,trust:0.13633,generosity:0.16991},
+  {country:"Trinidad and Tobago",region:"Latin America and Caribbean",rank:41,score:6.168,gdp:1.21183,family:1.18354,health:0.61483,freedom:0.55884,trust:0.0114,generosity:0.31844},
+  {country:"El Salvador",region:"Latin America and Caribbean",rank:42,score:6.13,gdp:0.76454,family:1.02507,health:0.67737,freedom:0.4035,trust:0.11776,generosity:0.10692},
+  {country:"Guatemala",region:"Latin America and Caribbean",rank:43,score:6.123,gdp:0.74553,family:1.04356,health:0.64425,freedom:0.57733,trust:0.09472,generosity:0.27489},
+  {country:"Uzbekistan",region:"Central and Eastern Europe",rank:44,score:6.003,gdp:0.63244,family:1.34043,health:0.59772,freedom:0.65821,trust:0.30826,generosity:0.22837},
+  {country:"Slovakia",region:"Central and Eastern Europe",rank:45,score:5.995,gdp:1.16891,family:1.26999,health:0.78902,freedom:0.31751,trust:0.03431,generosity:0.16893},
+  {country:"Japan",region:"Eastern Asia",rank:46,score:5.987,gdp:1.27074,family:1.25712,health:0.99111,freedom:0.49615,trust:0.1806,generosity:0.10705},
+  {country:"South Korea",region:"Eastern Asia",rank:47,score:5.984,gdp:1.24461,family:0.95774,health:0.96538,freedom:0.33208,trust:0.07857,generosity:0.18557},
+  {country:"Ecuador",region:"Latin America and Caribbean",rank:48,score:5.975,gdp:0.86402,family:0.99903,health:0.79075,freedom:0.48574,trust:0.1809,generosity:0.11541},
+  {country:"Bahrain",region:"Middle East and Northern Africa",rank:49,score:5.96,gdp:1.32376,family:1.21624,health:0.74716,freedom:0.45492,trust:0.306,generosity:0.17362},
+  {country:"Italy",region:"Western Europe",rank:50,score:5.948,gdp:1.25114,family:1.19777,health:0.95446,freedom:0.26236,trust:0.02901,generosity:0.22823},
+  {country:"Bolivia",region:"Latin America and Caribbean",rank:51,score:5.89,gdp:0.68133,family:0.97841,health:0.5392,freedom:0.57414,trust:0.088,generosity:0.20536},
+  {country:"Moldova",region:"Central and Eastern Europe",rank:52,score:5.889,gdp:0.59448,family:1.01528,health:0.61826,freedom:0.32818,trust:0.01615,generosity:0.20951},
+  {country:"Paraguay",region:"Latin America and Caribbean",rank:53,score:5.878,gdp:0.75985,family:1.30477,health:0.66098,freedom:0.53899,trust:0.08242,generosity:0.3424},
+  {country:"Kazakhstan",region:"Central and Eastern Europe",rank:54,score:5.855,gdp:1.12254,family:1.12241,health:0.64368,freedom:0.51649,trust:0.08454,generosity:0.11827},
+  {country:"Slovenia",region:"Central and Eastern Europe",rank:55,score:5.848,gdp:1.18498,family:1.27385,health:0.87337,freedom:0.60855,trust:0.03787,generosity:0.25328},
+  {country:"Lithuania",region:"Central and Eastern Europe",rank:56,score:5.833,gdp:1.14723,family:1.25745,health:0.73128,freedom:0.21342,trust:0.01031,generosity:0.02641},
+  {country:"Nicaragua",region:"Latin America and Caribbean",rank:57,score:5.828,gdp:0.59325,family:1.14184,health:0.74314,freedom:0.55475,trust:0.19317,generosity:0.27815},
+  {country:"Peru",region:"Latin America and Caribbean",rank:58,score:5.824,gdp:0.90019,family:0.97459,health:0.73017,freedom:0.41496,trust:0.05989,generosity:0.14982},
+  {country:"Belarus",region:"Central and Eastern Europe",rank:59,score:5.813,gdp:1.03192,family:1.23289,health:0.73608,freedom:0.37938,trust:0.1909,generosity:0.11046},
+  {country:"Poland",region:"Central and Eastern Europe",rank:60,score:5.791,gdp:1.12555,family:1.27948,health:0.77903,freedom:0.53122,trust:0.04212,generosity:0.16759},
+  {country:"Malaysia",region:"Southeastern Asia",rank:61,score:5.77,gdp:1.12486,family:1.07023,health:0.72394,freedom:0.53024,trust:0.10501,generosity:0.33075},
+  {country:"Croatia",region:"Central and Eastern Europe",rank:62,score:5.759,gdp:1.08254,family:0.79624,health:0.78805,freedom:0.25883,trust:0.0243,generosity:0.05444},
+  {country:"Libya",region:"Middle East and Northern Africa",rank:63,score:5.754,gdp:1.13145,family:1.11862,health:0.7038,freedom:0.41668,trust:0.11023,generosity:0.18295},
+  {country:"Russia",region:"Central and Eastern Europe",rank:64,score:5.716,gdp:1.13764,family:1.23617,health:0.66926,freedom:0.36679,trust:0.03005,generosity:0.00199},
+  {country:"Jamaica",region:"Latin America and Caribbean",rank:65,score:5.709,gdp:0.81038,family:1.15102,health:0.68741,freedom:0.50442,trust:0.02299,generosity:0.2123},
+  {country:"North Cyprus",region:"Western Europe",rank:66,score:5.695,gdp:1.20806,family:1.07008,health:0.92356,freedom:0.49027,trust:0.1428,generosity:0.26169},
+  {country:"Cyprus",region:"Western Europe",rank:67,score:5.689,gdp:1.20813,family:0.89318,health:0.92356,freedom:0.40672,trust:0.06146,generosity:0.30638},
+  {country:"Algeria",region:"Middle East and Northern Africa",rank:68,score:5.605,gdp:0.93929,family:1.07772,health:0.61766,freedom:0.28579,trust:0.17383,generosity:0.07822},
+  {country:"Kosovo",region:"Central and Eastern Europe",rank:69,score:5.589,gdp:0.80148,family:0.81198,health:0.63132,freedom:0.24749,trust:0.04741,generosity:0.2831},
+  {country:"Turkmenistan",region:"Central and Eastern Europe",rank:70,score:5.548,gdp:0.95847,family:1.22668,health:0.53886,freedom:0.4761,trust:0.30844,generosity:0.16979},
+  {country:"Mauritius",region:"Sub-Saharan Africa",rank:71,score:5.477,gdp:1.00761,family:0.98521,health:0.7095,freedom:0.56066,trust:0.07521,generosity:0.37744},
+  {country:"Hong Kong",region:"Eastern Asia",rank:72,score:5.474,gdp:1.38604,family:1.05818,health:1.01328,freedom:0.59608,trust:0.37124,generosity:0.39478},
+  {country:"Estonia",region:"Central and Eastern Europe",rank:73,score:5.429,gdp:1.15174,family:1.22791,health:0.77361,freedom:0.44888,trust:0.15184,generosity:0.0868},
+  {country:"Indonesia",region:"Southeastern Asia",rank:74,score:5.399,gdp:0.82827,family:1.08708,health:0.63793,freedom:0.46611,trust:0.0,generosity:0.51535},
+  {country:"Vietnam",region:"Southeastern Asia",rank:75,score:5.36,gdp:0.63216,family:0.91226,health:0.74676,freedom:0.59444,trust:0.10441,generosity:0.1686},
+  {country:"Turkey",region:"Middle East and Northern Africa",rank:76,score:5.332,gdp:1.06098,family:0.94632,health:0.73172,freedom:0.22815,trust:0.15746,generosity:0.12253},
+  {country:"Kyrgyzstan",region:"Central and Eastern Europe",rank:77,score:5.286,gdp:0.47428,family:1.15115,health:0.65088,freedom:0.43477,trust:0.04232,generosity:0.3003},
+  {country:"Nigeria",region:"Sub-Saharan Africa",rank:78,score:5.268,gdp:0.65435,family:0.90432,health:0.16007,freedom:0.34334,trust:0.0403,generosity:0.27233},
+  {country:"Bhutan",region:"Southern Asia",rank:79,score:5.253,gdp:0.77042,family:1.10395,health:0.57407,freedom:0.53206,trust:0.15445,generosity:0.47998},
+  {country:"Azerbaijan",region:"Central and Eastern Europe",rank:80,score:5.212,gdp:1.02389,family:0.93793,health:0.64045,freedom:0.3703,trust:0.16065,generosity:0.07799},
+  {country:"Pakistan",region:"Southern Asia",rank:81,score:5.194,gdp:0.59543,family:0.41411,health:0.51466,freedom:0.12102,trust:0.10464,generosity:0.33671},
+  {country:"Jordan",region:"Middle East and Northern Africa",rank:82,score:5.192,gdp:0.90198,family:1.05392,health:0.69639,freedom:0.40661,trust:0.14293,generosity:0.11053},
+  {country:"Montenegro",region:"Central and Eastern Europe",rank:82,score:5.192,gdp:0.97438,family:0.90557,health:0.72521,freedom:0.1826,trust:0.14296,generosity:0.1614},
+  {country:"China",region:"Eastern Asia",rank:84,score:5.14,gdp:0.89012,family:0.94675,health:0.81658,freedom:0.51697,trust:0.02781,generosity:0.08185},
+  {country:"Zambia",region:"Sub-Saharan Africa",rank:85,score:5.129,gdp:0.47038,family:0.91612,health:0.29924,freedom:0.48827,trust:0.12468,generosity:0.19591},
+  {country:"Romania",region:"Central and Eastern Europe",rank:86,score:5.124,gdp:1.04345,family:0.88588,health:0.7689,freedom:0.35068,trust:0.00649,generosity:0.13748},
+  {country:"Serbia",region:"Central and Eastern Europe",rank:87,score:5.123,gdp:0.92053,family:1.00964,health:0.74836,freedom:0.20107,trust:0.02617,generosity:0.19231},
+  {country:"Portugal",region:"Western Europe",rank:88,score:5.102,gdp:1.15991,family:1.13935,health:0.87519,freedom:0.51469,trust:0.01078,generosity:0.13719},
+  {country:"Latvia",region:"Central and Eastern Europe",rank:89,score:5.098,gdp:1.11312,family:1.09562,health:0.72437,freedom:0.29671,trust:0.06332,generosity:0.18226},
+  {country:"Philippines",region:"Southeastern Asia",rank:90,score:5.073,gdp:0.70532,family:1.03516,health:0.58114,freedom:0.62545,trust:0.12279,generosity:0.24991},
+  {country:"Somaliland region",region:"Sub-Saharan Africa",rank:91,score:5.057,gdp:0.18847,family:0.95152,health:0.43873,freedom:0.46582,trust:0.39928,generosity:0.50318},
+  {country:"Morocco",region:"Middle East and Northern Africa",rank:92,score:5.013,gdp:0.73479,family:0.64095,health:0.60954,freedom:0.41691,trust:0.08546,generosity:0.07172},
+  {country:"Macedonia",region:"Central and Eastern Europe",rank:93,score:5.007,gdp:0.91851,family:1.00232,health:0.73545,freedom:0.33457,trust:0.05327,generosity:0.22359},
+  {country:"Mozambique",region:"Sub-Saharan Africa",rank:94,score:4.971,gdp:0.08308,family:1.02626,health:0.09131,freedom:0.34037,trust:0.15603,generosity:0.22269},
+  {country:"Albania",region:"Central and Eastern Europe",rank:95,score:4.959,gdp:0.87867,family:0.80434,health:0.81325,freedom:0.35733,trust:0.06413,generosity:0.14272},
+  {country:"Bosnia and Herzegovina",region:"Central and Eastern Europe",rank:96,score:4.949,gdp:0.83223,family:0.91916,health:0.79081,freedom:0.09245,trust:0.00227,generosity:0.24808},
+  {country:"Lesotho",region:"Sub-Saharan Africa",rank:97,score:4.898,gdp:0.37545,family:1.04103,health:0.07612,freedom:0.31767,trust:0.12504,generosity:0.16388},
+  {country:"Dominican Republic",region:"Latin America and Caribbean",rank:98,score:4.885,gdp:0.89537,family:1.17202,health:0.66825,freedom:0.57672,trust:0.14234,generosity:0.21684},
+  {country:"Laos",region:"Southeastern Asia",rank:99,score:4.876,gdp:0.59066,family:0.73803,health:0.54909,freedom:0.59591,trust:0.24249,generosity:0.42192},
+  {country:"Mongolia",region:"Eastern Asia",rank:100,score:4.874,gdp:0.82819,family:1.3006,health:0.60268,freedom:0.43626,trust:0.02666,generosity:0.3323},
+  {country:"Swaziland",region:"Sub-Saharan Africa",rank:101,score:4.867,gdp:0.71206,family:1.07284,health:0.07566,freedom:0.30658,trust:0.0306,generosity:0.18259},
+  {country:"Greece",region:"Western Europe",rank:102,score:4.857,gdp:1.15406,family:0.92933,health:0.88213,freedom:0.07699,trust:0.01397,generosity:0.0},
+  {country:"Lebanon",region:"Middle East and Northern Africa",rank:103,score:4.839,gdp:1.02564,family:0.80001,health:0.83947,freedom:0.33916,trust:0.04582,generosity:0.21854},
+  {country:"Hungary",region:"Central and Eastern Europe",rank:104,score:4.8,gdp:1.12094,family:1.20215,health:0.75905,freedom:0.32112,trust:0.02758,generosity:0.128},
+  {country:"Honduras",region:"Latin America and Caribbean",rank:105,score:4.788,gdp:0.59532,family:0.95348,health:0.6951,freedom:0.40148,trust:0.06825,generosity:0.23027},
+  {country:"Tajikistan",region:"Central and Eastern Europe",rank:106,score:4.786,gdp:0.39047,family:0.85563,health:0.57379,freedom:0.47216,trust:0.15072,generosity:0.22974},
+  {country:"Tunisia",region:"Middle East and Northern Africa",rank:107,score:4.739,gdp:0.88113,family:0.60429,health:0.73793,freedom:0.26268,trust:0.06358,generosity:0.06431},
+  {country:"Palestinian Territories",region:"Middle East and Northern Africa",rank:108,score:4.715,gdp:0.59867,family:0.92558,health:0.66015,freedom:0.24499,trust:0.12905,generosity:0.11251},
+  {country:"Bangladesh",region:"Southern Asia",rank:109,score:4.694,gdp:0.39753,family:0.43106,health:0.60164,freedom:0.4082,trust:0.12569,generosity:0.21222},
+  {country:"Iran",region:"Middle East and Northern Africa",rank:110,score:4.686,gdp:1.0088,family:0.54447,health:0.69805,freedom:0.30033,trust:0.05863,generosity:0.38086},
+  {country:"Ukraine",region:"Central and Eastern Europe",rank:111,score:4.681,gdp:0.79907,family:1.20278,health:0.6739,freedom:0.25123,trust:0.02961,generosity:0.15275},
+  {country:"Iraq",region:"Middle East and Northern Africa",rank:112,score:4.677,gdp:0.98549,family:0.81889,health:0.60237,freedom:0.0,trust:0.13788,generosity:0.17922},
+  {country:"South Africa",region:"Sub-Saharan Africa",rank:113,score:4.642,gdp:0.92049,family:1.18468,health:0.27688,freedom:0.33207,trust:0.08884,generosity:0.11973},
+  {country:"Ghana",region:"Sub-Saharan Africa",rank:114,score:4.633,gdp:0.54558,family:0.67954,health:0.40132,freedom:0.42342,trust:0.04355,generosity:0.23087},
+  {country:"Zimbabwe",region:"Sub-Saharan Africa",rank:115,score:4.61,gdp:0.271,family:1.03276,health:0.33475,freedom:0.25861,trust:0.08079,generosity:0.18987},
+  {country:"Liberia",region:"Sub-Saharan Africa",rank:116,score:4.571,gdp:0.0712,family:0.78968,health:0.34201,freedom:0.28531,trust:0.06232,generosity:0.24362},
+  {country:"India",region:"Southern Asia",rank:117,score:4.565,gdp:0.64499,family:0.38174,health:0.51529,freedom:0.39786,trust:0.08492,generosity:0.26475},
+  {country:"Sudan",region:"Sub-Saharan Africa",rank:118,score:4.55,gdp:0.52107,family:1.01404,health:0.36878,freedom:0.10081,trust:0.1466,generosity:0.19062},
+  {country:"Haiti",region:"Latin America and Caribbean",rank:119,score:4.518,gdp:0.26673,family:0.74302,health:0.38847,freedom:0.24425,trust:0.17175,generosity:0.46187},
+  {country:"Congo (Kinshasa)",region:"Sub-Saharan Africa",rank:120,score:4.517,gdp:0.0,family:1.0012,health:0.09806,freedom:0.22605,trust:0.07625,generosity:0.24834},
+  {country:"Nepal",region:"Southern Asia",rank:121,score:4.514,gdp:0.35997,family:0.86449,health:0.56874,freedom:0.38282,trust:0.05907,generosity:0.32296},
+  {country:"Ethiopia",region:"Sub-Saharan Africa",rank:122,score:4.512,gdp:0.19073,family:0.60406,health:0.44055,freedom:0.4345,trust:0.15048,generosity:0.24325},
+  {country:"Sierra Leone",region:"Sub-Saharan Africa",rank:123,score:4.507,gdp:0.33024,family:0.95571,health:0.0,freedom:0.4084,trust:0.08786,generosity:0.21488},
+  {country:"Mauritania",region:"Sub-Saharan Africa",rank:124,score:4.436,gdp:0.45407,family:0.86908,health:0.35874,freedom:0.24232,trust:0.17461,generosity:0.219},
+  {country:"Kenya",region:"Sub-Saharan Africa",rank:125,score:4.419,gdp:0.36471,family:0.99876,health:0.41435,freedom:0.42215,trust:0.05839,generosity:0.37542},
+  {country:"Djibouti",region:"Sub-Saharan Africa",rank:126,score:4.369,gdp:0.44025,family:0.59207,health:0.36291,freedom:0.46074,trust:0.28105,generosity:0.18093},
+  {country:"Armenia",region:"Central and Eastern Europe",rank:127,score:4.35,gdp:0.76821,family:0.77711,health:0.7299,freedom:0.19847,trust:0.039,generosity:0.07855},
+  {country:"Botswana",region:"Sub-Saharan Africa",rank:128,score:4.332,gdp:0.99355,family:1.10464,health:0.04776,freedom:0.49495,trust:0.12474,generosity:0.10461},
+  {country:"Myanmar",region:"Southeastern Asia",rank:129,score:4.307,gdp:0.27108,family:0.70905,health:0.48246,freedom:0.44017,trust:0.19034,generosity:0.79588},
+  {country:"Georgia",region:"Central and Eastern Europe",rank:130,score:4.297,gdp:0.7419,family:0.38562,health:0.72926,freedom:0.40577,trust:0.38331,generosity:0.05547},
+  {country:"Malawi",region:"Sub-Saharan Africa",rank:131,score:4.292,gdp:0.01604,family:0.41134,health:0.22562,freedom:0.43054,trust:0.06977,generosity:0.33128},
+  {country:"Sri Lanka",region:"Southern Asia",rank:132,score:4.271,gdp:0.83524,family:1.01905,health:0.70806,freedom:0.53726,trust:0.09179,generosity:0.40828},
+  {country:"Cameroon",region:"Sub-Saharan Africa",rank:133,score:4.252,gdp:0.4225,family:0.88767,health:0.23402,freedom:0.49309,trust:0.05786,generosity:0.20618},
+  {country:"Bulgaria",region:"Central and Eastern Europe",rank:134,score:4.218,gdp:1.01216,family:1.10614,health:0.76649,freedom:0.30587,trust:0.00872,generosity:0.11921},
+  {country:"Egypt",region:"Middle East and Northern Africa",rank:135,score:4.194,gdp:0.8818,family:0.747,health:0.61712,freedom:0.17288,trust:0.06324,generosity:0.11291},
+  {country:"Yemen",region:"Middle East and Northern Africa",rank:136,score:4.077,gdp:0.54649,family:0.68093,health:0.40064,freedom:0.35571,trust:0.07854,generosity:0.09131},
+  {country:"Angola",region:"Sub-Saharan Africa",rank:137,score:4.033,gdp:0.75778,family:0.8604,health:0.16683,freedom:0.10384,trust:0.07122,generosity:0.12344},
+  {country:"Mali",region:"Sub-Saharan Africa",rank:138,score:3.995,gdp:0.26074,family:1.03526,health:0.20583,freedom:0.38857,trust:0.12352,generosity:0.18798},
+  {country:"Congo (Brazzaville)",region:"Sub-Saharan Africa",rank:139,score:3.989,gdp:0.67866,family:0.6629,health:0.31051,freedom:0.41466,trust:0.11686,generosity:0.12388},
+  {country:"Comoros",region:"Sub-Saharan Africa",rank:140,score:3.956,gdp:0.23906,family:0.79273,health:0.36315,freedom:0.22917,trust:0.199,generosity:0.17441},
+  {country:"Uganda",region:"Sub-Saharan Africa",rank:141,score:3.931,gdp:0.21102,family:1.13299,health:0.33861,freedom:0.45727,trust:0.07267,generosity:0.29066},
+  {country:"Senegal",region:"Sub-Saharan Africa",rank:142,score:3.904,gdp:0.36498,family:0.97619,health:0.4354,freedom:0.36772,trust:0.10713,generosity:0.20843},
+  {country:"Gabon",region:"Sub-Saharan Africa",rank:143,score:3.896,gdp:1.06024,family:0.90528,health:0.43372,freedom:0.31914,trust:0.11091,generosity:0.06822},
+  {country:"Niger",region:"Sub-Saharan Africa",rank:144,score:3.845,gdp:0.0694,family:0.77265,health:0.29707,freedom:0.47692,trust:0.15639,generosity:0.19387},
+  {country:"Cambodia",region:"Southeastern Asia",rank:145,score:3.819,gdp:0.46038,family:0.62736,health:0.61114,freedom:0.66246,trust:0.07247,generosity:0.40359},
+  {country:"Tanzania",region:"Sub-Saharan Africa",rank:146,score:3.781,gdp:0.2852,family:1.00268,health:0.38215,freedom:0.32878,trust:0.05747,generosity:0.34377},
+  {country:"Madagascar",region:"Sub-Saharan Africa",rank:147,score:3.681,gdp:0.20824,family:0.66801,health:0.46721,freedom:0.19184,trust:0.08124,generosity:0.21333},
+  {country:"Central African Republic",region:"Sub-Saharan Africa",rank:148,score:3.678,gdp:0.0785,family:0.0,health:0.06699,freedom:0.48879,trust:0.08289,generosity:0.23835},
+  {country:"Chad",region:"Sub-Saharan Africa",rank:149,score:3.667,gdp:0.34193,family:0.76062,health:0.1501,freedom:0.23501,trust:0.05269,generosity:0.18386},
+  {country:"Guinea",region:"Sub-Saharan Africa",rank:150,score:3.656,gdp:0.17417,family:0.46475,health:0.24009,freedom:0.37725,trust:0.12139,generosity:0.28657},
+  {country:"Ivory Coast",region:"Sub-Saharan Africa",rank:151,score:3.655,gdp:0.46534,family:0.77115,health:0.15185,freedom:0.46866,trust:0.17922,generosity:0.20165},
+  {country:"Burkina Faso",region:"Sub-Saharan Africa",rank:152,score:3.587,gdp:0.25812,family:0.85188,health:0.27125,freedom:0.39493,trust:0.12832,generosity:0.21747},
+  {country:"Afghanistan",region:"Southern Asia",rank:153,score:3.575,gdp:0.31982,family:0.30285,health:0.30335,freedom:0.23414,trust:0.09719,generosity:0.3651},
+  {country:"Rwanda",region:"Sub-Saharan Africa",rank:154,score:3.465,gdp:0.22208,family:0.7737,health:0.42864,freedom:0.59201,trust:0.55191,generosity:0.22628},
+  {country:"Benin",region:"Sub-Saharan Africa",rank:155,score:3.34,gdp:0.28665,family:0.35386,health:0.3191,freedom:0.4845,trust:0.0801,generosity:0.1826},
+  {country:"Syria",region:"Middle East and Northern Africa",rank:156,score:3.006,gdp:0.6632,family:0.47489,health:0.72193,freedom:0.15684,trust:0.18906,generosity:0.47179},
+  {country:"Burundi",region:"Sub-Saharan Africa",rank:157,score:2.905,gdp:0.0153,family:0.41587,health:0.22396,freedom:0.1185,trust:0.10062,generosity:0.19727},
+  {country:"Togo",region:"Sub-Saharan Africa",rank:158,score:2.839,gdp:0.20868,family:0.13995,health:0.28443,freedom:0.36453,trust:0.10731,generosity:0.16681}
+];
+// ── Constants ─────────────────────────────────────────────────────────────────
+const REGIONS = [...new Set(ALL.map(d => d.region))].sort();
+
+const RC = {
+  'Western Europe':'1a56db','North America':'d97706',
+  'Australia and New Zealand':'0891b2',
+  'Middle East and Northern Africa':'7c3aed',
+  'Latin America and Caribbean':'059669',
+  'Southeastern Asia':'db2777','Eastern Asia':'ea580c',
+  'Central and Eastern Europe':'2563eb',
+  'Sub-Saharan Africa':'64748b','Southern Asia':'9333ea'
+};
+const FC = {gdp:'1a56db',family:'0891b2',health:'059669',freedom:'d97706',trust:'7c3aed',generosity:'db2777'};
+
+function hx(h){ h=h.replace('#',''); return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`; }
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const ST = {
+  regions: new Set(REGIONS),
+  minScore: 2.0,
+  maxScore: 8.0,
+  sort: 'score',
+  selected: null,
+  compare: [],
+  scX: 'gdp',
+  scY: 'score',
+  activeTab: 'overview'
+};
+
+const charts = {};
+
+// ── Filter ────────────────────────────────────────────────────────────────────
+function getFiltered() {
+  return ALL
+    .filter(d => ST.regions.has(d.region))
+    .filter(d => d.score >= ST.minScore && d.score <= ST.maxScore)
+    .sort((a, b) => (b[ST.sort] || 0) - (a[ST.sort] || 0));
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  const data = getFiltered();
+  updateKPIs(data);
+  renderList(data);
+  buildCharts(data);
+}
+
+function updateKPIs(data) {
+  document.getElementById('kCount').textContent = data.length;
+  document.getElementById('kCountSub').textContent = 'de 158 países';
+  if (data.length === 0) { document.getElementById('kAvg').textContent = '—'; return; }
+  const avg = data.reduce((s,d)=>s+d.score,0)/data.length;
+  document.getElementById('kAvg').textContent = avg.toFixed(2);
+  document.getElementById('kTop').textContent = data[0].score.toFixed(2);
+  document.getElementById('kTopSub').textContent = data[0].country;
+  document.getElementById('kBot').textContent = data[data.length-1].score.toFixed(2);
+  document.getElementById('kBotSub').textContent = data[data.length-1].country;
+  document.getElementById('kReg').textContent = new Set(data.map(d=>d.region)).size;
+}
+
+function renderList(data) {
+  document.getElementById('countBadge').textContent = data.length;
+  const maxS = data.length ? Math.max(...data.map(d=>d.score)) : 1;
+  const el = document.getElementById('countryList');
+  if (!data.length) {
+    el.innerHTML = '<div class="empty-state"><div class="es-icon">🔍</div><div class="es-text">Sin resultados</div></div>';
+    return;
+  }
+  el.innerHTML = data.map(d => {
+    const pct = (d.score/maxS*100).toFixed(0);
+    const col = RC[d.region] || '888888';
+    const sel = ST.selected === d.country ? 'selected' : '';
+    const inCmp = ST.compare.includes(d.country);
+    const cname = d.country.replace(/'/g, "\\'");
+    return `<div class="country-item ${sel}" onclick="selectCountry('${cname}')">
+      <span class="c-rank${d.rank<=3?' top3':''}">#${d.rank}</span>
+      <div class="c-bar-wrap">
+        <div class="c-name">${d.country}</div>
+        <div class="c-region-tag">${d.region}</div>
+        <div class="c-bar-bg"><div class="c-bar-fill" style="width:${pct}%;background:#${col}"></div></div>
+      </div>
+      <span class="c-score">${d.score.toFixed(2)}</span>
+      <button class="compare-btn${inCmp?' added':''}" onclick="event.stopPropagation();toggleCmp('${cname}')">${inCmp?'✓':'+'}</button>
+    </div>`;
+  }).join('');
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = '#e2e8f0';
+
+function dc(id) { if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function buildCharts(data) {
+  const tab = ST.activeTab;
+  if (tab === 'overview')  buildOverview(data);
+  if (tab === 'scatter')   buildScatter();
+  if (tab === 'factors')   buildFactors(data);
+  if (tab === 'regions')   buildRegions(data);
+}
+
+function buildOverview(data) {
+  // Histogram
+  dc('hist');
+  const bins = [2,3,4,5,6,7,8];
+  const bcnt = bins.slice(0,-1).map((_,i) => data.filter(d=>d.score>=bins[i]&&d.score<bins[i+1]).length);
+  charts.hist = new Chart(document.getElementById('histChart').getContext('2d'), {
+    type:'bar',
+    data:{labels:['2–3','3–4','4–5','5–6','6–7','7–8'],datasets:[{
+      data:bcnt,
+      backgroundColor:['#e05050cc','#e07c2acc','#f0c040cc','#3ab5d8cc','#2ecc8acc','#a78bfacc'],
+      borderRadius:4,borderSkipped:false
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y} países`}}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'#1e2d42'}}},
+      onClick(e,els){
+        if(!els.length) return;
+        const i=els[0].index;
+        ST.minScore=bins[i]; ST.maxScore=bins[i+1];
+        document.getElementById('rangeMin').value=bins[i];
+        document.getElementById('rangeMax').value=bins[i+1];
+        updateRangeDisplay();
+        render();
+      }
+    }
+  });
+
+  // Top 10 horizontal bar
+  dc('top10');
+  const top10 = [...data].slice(0,10);
+  charts.top10 = new Chart(document.getElementById('top10Chart').getContext('2d'), {
+    type:'bar',
+    data:{labels:top10.map(d=>d.country),datasets:[{
+      data:top10.map(d=>d.score),
+      backgroundColor:top10.map(d=>`#${RC[d.region]||'888'}cc`),
+      borderColor:top10.map(d=>`#${RC[d.region]||'888'}`),
+      borderWidth:1,borderRadius:4,borderSkipped:false
+    }]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{min:4,grid:{color:'#1e2d42'}},y:{grid:{display:false},ticks:{font:{size:10}}}},
+      onClick(e,els){ if(els.length) showModal(top10[els[0].index]); }
+    }
+  });
+
+  // Doughnut
+  dc('doughnut');
+  const fkeys=['gdp','family','health','freedom','trust','generosity'];
+  const flbls=['PIB','Familia','Salud','Libertad','Confianza','Generosidad'];
+  const avgs = fkeys.map(k=>data.length? data.reduce((s,d)=>s+d[k],0)/data.length : 0);
+  charts.doughnut = new Chart(document.getElementById('doughnutChart').getContext('2d'), {
+    type:'doughnut',
+    data:{labels:flbls,datasets:[{data:avgs,
+      backgroundColor:fkeys.map(k=>`#${FC[k]}cc`),
+      borderColor:fkeys.map(k=>`#${FC[k]}`),borderWidth:2,hoverOffset:6
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{position:'right',labels:{font:{size:10},boxWidth:12,padding:6}}}}
+  });
+}
+
+function buildScatter() {
+  dc('scatter');
+  const data = getFiltered();
+  const datasets = REGIONS.filter(r=>ST.regions.has(r)).map(r => ({
+    label:r,
+    data:data.filter(d=>d.region===r).map(d=>({x:d[ST.scX],y:d[ST.scY],country:d.country,rank:d.rank})),
+    backgroundColor:`#${RC[r]||'888'}99`,
+    borderColor:`#${RC[r]||'888'}`,
+    pointRadius:5,pointHoverRadius:8,borderWidth:1
+  }));
+  // Trendline
+  const pts = data.map(d=>({x:d[ST.scX],y:d[ST.scY]}));
+  if(pts.length>1){
+    const n=pts.length,sx=pts.reduce((s,p)=>s+p.x,0),sy=pts.reduce((s,p)=>s+p.y,0);
+    const sxx=pts.reduce((s,p)=>s+p.x*p.x,0),sxy=pts.reduce((s,p)=>s+p.x*p.y,0);
+    const m=(n*sxy-sx*sy)/(n*sxx-sx*sx||1),b=(sy-m*sx)/n;
+    const xs=pts.map(p=>p.x),xMin=Math.min(...xs),xMax=Math.max(...xs);
+    datasets.push({label:'Tendencia',data:[{x:xMin,y:m*xMin+b},{x:xMax,y:m*xMax+b}],
+      type:'line',borderColor:'#ffffff44',borderWidth:1.5,borderDash:[4,4],
+      pointRadius:0,showLine:true,fill:false});
+  }
+  const XL={gdp:'PIB per Cápita',freedom:'Libertad',generosity:'Generosidad',family:'Familia',health:'Salud'};
+  const YL={score:'Happiness Score',freedom:'Libertad',family:'Familia',health:'Salud',trust:'Confianza'};
+  charts.scatter = new Chart(document.getElementById('scatterChart').getContext('2d'), {
+    type:'scatter',data:{datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:9},boxWidth:10,padding:5}},
+        tooltip:{callbacks:{label:c=>{const p=c.raw;if(!p.country)return'';
+          return[`${p.country} (#${p.rank})`,`${XL[ST.scX]}: ${(p.x||0).toFixed(3)}`,`${YL[ST.scY]||ST.scY}: ${(p.y||0).toFixed(3)}`];}}}},
+      scales:{
+        x:{title:{display:true,text:XL[ST.scX]||ST.scX,color:'#64748b'},grid:{color:'#1e2d42'}},
+        y:{title:{display:true,text:YL[ST.scY]||ST.scY,color:'#64748b'},grid:{color:'#1e2d42'}}
+      },
+      onClick(e,els){
+        if(!els.length) return;
+        const ds=els[0].datasetIndex,idx=els[0].index;
+        const pt=datasets[ds].data[idx];
+        if(pt&&pt.country) showModal(ALL.find(d=>d.country===pt.country));
+      }
+    }
+  });
+}
+
+function buildFactors(data) {
+  dc('radar');
+  const fkeys=['gdp','family','health','freedom','trust','generosity'];
+  const flbls=['PIB','Familia','Salud','Libertad','Confianza','Generosidad'];
+  const colors=['f0c040','3ab5d8','2ecc8a','e07c2a'];
+  const cmpDS = ST.compare.slice(0,4).map((name,i)=>{
+    const d=ALL.find(x=>x.country===name); if(!d) return null;
+    return {label:d.country,data:fkeys.map(f=>d[f]),
+      borderColor:`#${colors[i]}`,backgroundColor:`#${colors[i]}22`,borderWidth:2,
+      pointBackgroundColor:`#${colors[i]}`,pointRadius:4};
+  }).filter(Boolean);
+  const avgDS = {label:'Promedio filtro',data:fkeys.map(f=>data.length?data.reduce((s,d)=>s+d[f],0)/data.length:0),
+    borderColor:'#ffffff55',backgroundColor:'#ffffff08',borderWidth:1,borderDash:[3,3],pointRadius:2};
+  charts.radar = new Chart(document.getElementById('radarChart').getContext('2d'), {
+    type:'radar',data:{labels:flbls,datasets:[...cmpDS,avgDS]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{r:{grid:{color:'#1e2d42'},pointLabels:{color:'#94a3b8',font:{size:10}},ticks:{backdropColor:'transparent',color:'#64748b',font:{size:8}}}},
+      plugins:{legend:{labels:{font:{size:10},boxWidth:12}}}}
+  });
+  // Mini bars
+  [['fGDP','gdp'],['fFreedom','freedom'],['fTrust','trust']].forEach(([id,key])=>{
+    dc(id);
+    const sorted=[...data].sort((a,b)=>b[key]-a[key]).slice(0,8);
+    charts[id]=new Chart(document.getElementById(id).getContext('2d'),{type:'bar',
+      data:{labels:sorted.map(d=>d.country),datasets:[{data:sorted.map(d=>d[key]),
+        backgroundColor:`#${FC[key]}99`,borderColor:`#${FC[key]}`,borderWidth:1,borderRadius:3}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{x:{ticks:{font:{size:8}},grid:{display:false}},y:{grid:{color:'#1e2d42'},ticks:{font:{size:8}}}},
+        onClick(e,els){if(els.length) showModal(sorted[els[0].index]);}
+      }
+    });
+  });
+}
+
+function buildRegions(data) {
+  const byR = {};
+  REGIONS.forEach(r=>{byR[r]=data.filter(d=>d.region===r);});
+  const withData = REGIONS.filter(r=>byR[r].length);
+  const avgs = withData.map(r=>({r,avg:byR[r].reduce((s,d)=>s+d.score,0)/byR[r].length})).sort((a,b)=>b.avg-a.avg);
+
+  dc('regionBar');
+  charts.regionBar=new Chart(document.getElementById('regionBar').getContext('2d'),{type:'bar',
+    data:{labels:avgs.map(x=>x.r.replace('and Northern Africa','& N.A.').replace('and New Zealand','& NZ').replace('and Caribbean','').replace('Central and Eastern ','C&E ')),
+      datasets:[{data:avgs.map(x=>x.avg),
+        backgroundColor:avgs.map(x=>`#${RC[x.r]||'888'}cc`),
+        borderColor:avgs.map(x=>`#${RC[x.r]||'888'}`),borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:9},maxRotation:30},grid:{display:false}},y:{min:3,grid:{color:'#1e2d42'}}},
+      onClick(e,els){
+        if(!els.length) return;
+        const r=avgs[els[0].index].r;
+        REGIONS.forEach(x=>ST.regions.delete(x)); ST.regions.add(r);
+        syncChips(); render();
+      }
+    }
+  });
+
+  dc('regionPie');
+  charts.regionPie=new Chart(document.getElementById('regionPie').getContext('2d'),{type:'doughnut',
+    data:{labels:withData.map(r=>r.replace('and Northern Africa','& N.A').replace('and New Zealand','& NZ')),
+      datasets:[{data:withData.map(r=>byR[r].length),
+        backgroundColor:withData.map(r=>`#${RC[r]||'888'}cc`),
+        borderColor:withData.map(r=>`#${RC[r]||'888'}`),borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'50%',
+      plugins:{legend:{position:'right',labels:{font:{size:9},boxWidth:10,padding:5}}},
+      onClick(e,els){
+        if(!els.length) return;
+        const r=withData[els[0].index];
+        REGIONS.forEach(x=>ST.regions.delete(x)); ST.regions.add(r);
+        syncChips(); render();
+      }
+    }
+  });
+
+  dc('box');
+  charts.box=new Chart(document.getElementById('boxChart').getContext('2d'),{type:'bar',
+    data:{labels:avgs.map(x=>x.r.replace('and Northern Africa','').replace('and New Zealand','& NZ').replace('and Caribbean','').replace('Central and Eastern ','C&E ')),
+      datasets:[
+        {label:'Min→Q1',data:avgs.map(({r})=>{const sc=byR[r].map(d=>d.score).sort((a,b)=>a-b);return sc[Math.floor(sc.length*.25)]-sc[0];}),backgroundColor:'transparent',borderColor:'transparent'},
+        {label:'Q1→Med',data:avgs.map(({r})=>{const sc=byR[r].map(d=>d.score).sort((a,b)=>a-b);return sc[Math.floor(sc.length*.5)]-sc[Math.floor(sc.length*.25)];}),backgroundColor:avgs.map(x=>`#${RC[x.r]||'888'}77`),borderColor:avgs.map(x=>`#${RC[x.r]||'888'}`),borderWidth:1},
+        {label:'Med→Q3',data:avgs.map(({r})=>{const sc=byR[r].map(d=>d.score).sort((a,b)=>a-b);return sc[Math.floor(sc.length*.75)]-sc[Math.floor(sc.length*.5)];}),backgroundColor:avgs.map(x=>`#${RC[x.r]||'888'}cc`),borderColor:avgs.map(x=>`#${RC[x.r]||'888'}`),borderWidth:1},
+        {label:'Q3→Max',data:avgs.map(({r})=>{const sc=byR[r].map(d=>d.score).sort((a,b)=>a-b);return sc[sc.length-1]-sc[Math.floor(sc.length*.75)];}),backgroundColor:'transparent',borderColor:'transparent'},
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9}}},y:{stacked:true,min:2,grid:{color:'#1e2d42'},ticks:{font:{size:9}}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        title:c=>avgs[c[0].dataIndex].r,
+        label:c=>{const sc=byR[avgs[c[0].dataIndex].r].map(d=>d.score).sort((a,b)=>a-b);
+          return[`Min: ${sc[0].toFixed(2)}`,`Q1: ${sc[Math.floor(sc.length*.25)].toFixed(2)}`,`Med: ${sc[Math.floor(sc.length*.5)].toFixed(2)}`,`Q3: ${sc[Math.floor(sc.length*.75)].toFixed(2)}`,`Max: ${sc[sc.length-1].toFixed(2)}`];}
+      }}}
+    }
+  });
+}
+
+// ── Compare ───────────────────────────────────────────────────────────────────
+function toggleCmp(name) {
+  const idx = ST.compare.indexOf(name);
+  if (idx >= 0) ST.compare.splice(idx,1);
+  else if (ST.compare.length < 5) ST.compare.push(name);
+  updateCmpBar();
+  renderList(getFiltered());
+}
+function clearCompare() { ST.compare=[]; updateCmpBar(); renderList(getFiltered()); }
+function updateCmpBar() {
+  const bar = document.getElementById('compareBar');
+  const items = document.getElementById('compareItems');
+  if (!ST.compare.length) { bar.classList.remove('show'); return; }
+  bar.classList.add('show');
+  items.innerHTML = ST.compare.map(name=>{
+    const d=ALL.find(x=>x.country===name);
+    const col=RC[d?.region]||'888';
+    return `<div class="compare-tag" style="border-color:#${col}55"><span style="color:#${col}">●</span>${name}<span class="remove" onclick="toggleCmp('${name.replace(/'/g,"\\'")}')">✕</span></div>`;
+  }).join('');
+}
+function buildCompare() {
+  const el = document.getElementById('compareContent');
+  if (!ST.compare.length) {
+    el.innerHTML='<div class="empty-state"><div class="es-icon">⚖️</div><div class="es-text">Agrega países con el botón <b>+</b></div></div>';
+    return;
+  }
+  const cmpData = ST.compare.map(n=>ALL.find(x=>x.country===n)).filter(Boolean);
+  const fkeys=['gdp','family','health','freedom','trust','generosity'];
+  const flbls=['PIB','Familia','Salud','Libertad','Confianza','Generosidad'];
+  const maxes=[1.7,1.5,1.1,0.8,0.6,0.6];
+  const fcols=Object.values(FC);
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px">
+    ${cmpData.map((d,i)=>{
+      const col=RC[d.region]||'888';
+      return `<div style="background:var(--s1);border:1px solid #${col}44;border-radius:8px;padding:14px;border-top:3px solid #${col}">
+        <div style="font-family:'Fraunces',serif;font-size:18px;font-weight:700">${d.country}</div>
+        <div style="font-size:10px;color:#${col};letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">${d.region} · #${d.rank}</div>
+        <div style="font-family:'Fraunces',serif;font-size:36px;font-weight:600;color:var(--accent)">${d.score}</div>
+        <div style="font-size:9px;color:var(--muted);margin-bottom:14px">Happiness Score</div>
+        ${fkeys.map((f,j)=>`<div style="margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:2px">
+            <span>${flbls[j]}</span><span style="font-family:'DM Mono',monospace;color:var(--text)">${d[f].toFixed(3)}</span>
+          </div>
+          <div style="height:4px;background:var(--s3);border-radius:3px">
+            <div style="height:100%;border-radius:3px;background:#${fcols[j]};width:${Math.min(d[f]/maxes[j]*100,100).toFixed(0)}%"></div>
+          </div>
+        </div>`).join('')}
+      </div>`;
+    }).join('')}
+  </div>
+  <div style="margin-top:14px;background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:14px">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Radar comparativo</div>
+    <div style="height:280px"><canvas id="cmpRadar"></canvas></div>
+  </div>`;
+  setTimeout(()=>{
+    const ctx=document.getElementById('cmpRadar')?.getContext('2d');
+    if(!ctx) return;
+    dc('cmpRadar');
+    const cols=['f0c040','3ab5d8','2ecc8a','e07c2a','a78bfa'];
+    charts.cmpRadar=new Chart(ctx,{type:'radar',
+      data:{labels:flbls,datasets:cmpData.map((d,i)=>({
+        label:d.country,data:fkeys.map(f=>d[f]),
+        borderColor:`#${cols[i%5]}`,backgroundColor:`#${cols[i%5]}18`,
+        borderWidth:2,pointBackgroundColor:`#${cols[i%5]}`,pointRadius:3
+      }))},
+      options:{responsive:true,maintainAspectRatio:false,
+        scales:{r:{grid:{color:'#1e2d42'},pointLabels:{color:'#94a3b8',font:{size:10}},ticks:{backdropColor:'transparent',color:'#64748b',font:{size:8}}}},
+        plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}}}
+    });
+  },80);
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function showTab(id) {
+  ST.activeTab = id;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',['overview','scatter','factors','regions','compare'][i]===id);
+  });
+  document.querySelectorAll('.tab-content').forEach(tc=>{
+    tc.classList.toggle('active',tc.id===`tab-${id}`);
+  });
+  if (id==='compare') { buildCompare(); return; }
+  buildCharts(getFiltered());
+}
+
+// ── Tabs scatter axis setters ─────────────────────────────────────────────────
+function setScX(v){
+  ST.scX=v;
+  document.querySelectorAll('#tab-scatter .filter-chips:last-of-type .chip').forEach((b,i)=>{
+    b.classList.toggle('active',['gdp','freedom','generosity','family','health'][i]===v);
+  });
+  buildScatter();
+}
+function setScY(v){
+  ST.scY=v;
+  document.querySelectorAll('#tab-scatter .filter-chips:first-of-type .chip').forEach((b,i)=>{
+    b.classList.toggle('active',['score','freedom','family','health','trust'][i]===v);
+  });
+  buildScatter();
+}
+
+// ── Sort ──────────────────────────────────────────────────────────────────────
+function setSort(s) {
+  ST.sort=s;
+  ['sScore','sGdp','sFreedom','sTrust'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  const map={score:'sScore',gdp:'sGdp',freedom:'sFreedom',trust:'sTrust'};
+  if(map[s]) document.getElementById(map[s]).classList.add('active');
+  render();
+}
+
+// ── Region chips ──────────────────────────────────────────────────────────────
+function buildChips() {
+  const el = document.getElementById('regionChips');
+  el.innerHTML = `<button class="chip region-chip active" data-r="ALL" onclick="toggleRegion('ALL')">Todas</button>` +
+    REGIONS.map(r=>{
+      const col=RC[r]||'888888';
+      const short=r.replace(' and Northern Africa','').replace(' and New Zealand','').replace(' and Caribbean','').replace('Central and Eastern ','C&E ');
+      return `<button class="chip region-chip active" data-r="${r}" onclick="toggleRegion('${r}')" style="border-color:#${col}44;color:#${col}">${short}</button>`;
+    }).join('');
+}
+function toggleRegion(r) {
+  if (r==='ALL') {
+    if (ST.regions.size===REGIONS.length) ST.regions.clear();
+    else REGIONS.forEach(x=>ST.regions.add(x));
+  } else {
+    ST.regions.has(r) ? ST.regions.delete(r) : ST.regions.add(r);
+  }
+  syncChips(); render();
+}
+function syncChips() {
+  document.querySelectorAll('.region-chip').forEach(btn=>{
+    const r=btn.dataset.r;
+    btn.classList.toggle('active', r==='ALL' ? ST.regions.size===REGIONS.length : ST.regions.has(r));
+  });
+}
+
+// ── Range slider ──────────────────────────────────────────────────────────────
+function initRange() {
+  const rMin=document.getElementById('rangeMin');
+  const rMax=document.getElementById('rangeMax');
+
+  function updateRange() {
+    let lo=parseFloat(rMin.value), hi=parseFloat(rMax.value);
+    if (lo > hi - 0.1) {
+      if (this===rMin) { lo=hi-0.1; rMin.value=lo; }
+      else { hi=lo+0.1; rMax.value=hi; }
+    }
+    ST.minScore=lo; ST.maxScore=hi;
+    updateRangeDisplay();
+    render();
+  }
+
+  // Make only the relevant thumb interactive based on mouse position
+  function setActive(e) {
+    const rect=rMin.getBoundingClientRect();
+    const pct=(e.clientX-rect.left)/rect.width;
+    const midVal=(parseFloat(rMin.value)+parseFloat(rMax.value))/2;
+    const midPct=(midVal-2)/6;
+    if (pct < midPct) {
+      rMin.classList.add('active-range'); rMax.classList.remove('active-range');
+    } else {
+      rMax.classList.add('active-range'); rMin.classList.remove('active-range');
+    }
+  }
+
+  rMin.addEventListener('input', updateRange);
+  rMax.addEventListener('input', updateRange);
+  document.getElementById('rangeWrap').addEventListener('mousedown', setActive);
+  document.getElementById('rangeWrap').addEventListener('touchstart', setActive);
+  
+  // Start with both active
+  rMin.classList.add('active-range');
+  rMax.classList.add('active-range');
+}
+
+function updateRangeDisplay() {
+  document.getElementById('rangeVals').textContent = `${ST.minScore.toFixed(1)} – ${ST.maxScore.toFixed(1)}`;
+  const lo=(ST.minScore-2)/6, hi=(ST.maxScore-2)/6;
+  const fill=document.getElementById('rangeFill');
+  fill.style.left=(lo*100)+'%';
+  fill.style.width=((hi-lo)*100)+'%';
+}
+
+// ── Search ────────────────────────────────────────────────────────────────────
+function initSearch() {
+  const inp=document.getElementById('searchInput');
+  const res=document.getElementById('searchResults');
+  inp.addEventListener('input',()=>{
+    const q=inp.value.trim().toLowerCase();
+    if(!q){res.classList.remove('show');return;}
+    const matches=ALL.filter(d=>d.country.toLowerCase().includes(q)).slice(0,8);
+    if(!matches.length){res.classList.remove('show');return;}
+    res.innerHTML=matches.map(d=>`<div class="search-item" onclick="
+      document.getElementById('searchInput').value='';
+      document.getElementById('searchResults').classList.remove('show');
+      showModal(ALL.find(x=>x.country==='${d.country.replace(/'/g,"\\'")}')); 
+    ">
+      <span>${d.country}<br><span class="s-region">${d.region}</span></span>
+      <span class="s-rank">#${d.rank} · ${d.score}</span>
+    </div>`).join('');
+    res.classList.add('show');
+  });
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.search-wrap')) res.classList.remove('show');
+  });
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function showModal(d) {
+  if(!d) return;
+  const col=RC[d.region]||'888888';
+  const fkeys=['gdp','family','health','freedom','trust','generosity'];
+  const flbls=['PIB','Familia','Salud','Libertad','Confianza','Generosidad'];
+  const maxes=[1.7,1.5,1.1,0.8,0.6,0.6];
+  const neighbors=ALL.filter(x=>Math.abs(x.rank-d.rank)<=3&&x.country!==d.country).slice(0,5);
+  document.getElementById('modalBody').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:14px">
+      <div>
+        <div class="modal-country">${d.country}</div>
+        <div class="modal-region" style="color:#${col}">${d.region}</div>
+        <div class="modal-score-big">${d.score}</div>
+        <div class="modal-rank">Ranking: #${d.rank} de 158 países</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:130px">
+        ${['gdp','freedom','trust'].map(k=>`<div style="background:var(--s2);border-radius:6px;padding:8px 10px">
+          <div style="font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">${{gdp:'PIB',freedom:'Libertad',trust:'Confianza'}[k]}</div>
+          <div style="font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:#${FC[k]}">${d[k].toFixed(3)}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="modal-factors">
+      ${fkeys.map((f,i)=>`<div class="modal-factor">
+        <div class="mf-label">${flbls[i]}</div>
+        <div class="mf-bar-bg"><div class="mf-bar-fill" style="width:${Math.min(d[f]/maxes[i]*100,100).toFixed(0)}%;background:#${FC[f]}"></div></div>
+        <div class="mf-val" style="color:#${FC[f]}">${d[f].toFixed(3)}</div>
+      </div>`).join('')}
+    </div>
+    ${neighbors.length?`<div class="modal-neighbors">
+      <div class="mn-title">Países vecinos en el ranking</div>
+      ${neighbors.map(n=>`<div class="neighbor-row">
+        <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);min-width:26px">#${n.rank}</span>
+        <span style="flex:1;font-size:11px">${n.country}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--accent)">${n.score}</span>
+      </div>`).join('')}
+    </div>`:''}
+    <div style="margin-top:14px">
+      <button onclick="toggleCmp('${d.country.replace(/'/g,"\\'")}');document.getElementById('modal').classList.remove('show')" 
+        style="padding:7px 14px;background:var(--s3);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:11px;font-family:'Instrument Sans',sans-serif">
+        ${ST.compare.includes(d.country)?'✓ En comparación':'+ Agregar a comparación'}
+      </button>
+    </div>`;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+function selectCountry(name) {
+  ST.selected = ST.selected===name ? null : name;
+  if (ST.selected) showModal(ALL.find(d=>d.country===name));
+  renderList(getFiltered());
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+function resetAll() {
+  REGIONS.forEach(r=>ST.regions.add(r));
+  ST.minScore=2; ST.maxScore=8; ST.sort='score';
+  document.getElementById('rangeMin').value=2;
+  document.getElementById('rangeMax').value=8;
+  updateRangeDisplay();
+  document.getElementById('sScore').classList.add('active');
+  ['sGdp','sFreedom','sTrust'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  syncChips();
+  render();
+}
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildChips();
+initRange();
+initSearch();
+updateRangeDisplay();
+render();
+</script>
+</body>
+</html>
